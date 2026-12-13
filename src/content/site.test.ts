@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as content from "./site";
 import { profile, projects } from "./site";
 
 describe("public portfolio content", () => {
@@ -8,7 +9,7 @@ describe("public portfolio content", () => {
   });
 
   it("contains Remote Integrity and never exposes the replaced organization name", () => {
-    const publicContent = JSON.stringify({ profile, projects });
+    const publicContent = JSON.stringify(content);
     expect(publicContent).toContain("Remote Integrity");
     expect(publicContent).not.toMatch(/aqua\s*ware/i);
   });

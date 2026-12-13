@@ -283,3 +283,77 @@ export const technicalGroups = [
   { label: "Reliability", items: "pytest · Prometheus · Grafana · Loki · Sentry · Semgrep · Trivy · OWASP" },
   { label: "Frontend", items: "React · Next.js · Redux Toolkit · Tailwind · GSAP · Three.js" },
 ];
+
+/** Remote Integrity: problems found in production and what changed. Source: CV. */
+export const remoteLog = [
+  {
+    tag: "Performance",
+    before: "Dashboards took 15–105 s and silently returned zeros",
+    after: "Aggregates answer in under a second",
+    detail:
+      "Statement-timeout cancellations were being swallowed as empty results on top of 17 GB of TOAST-ed array columns. Replaced them with precomputed substance sets and single-flight cached aggregates.",
+  },
+  {
+    tag: "Edge",
+    before: "A hard 150-row ceiling on the core workflow",
+    after: "The full 1,793-company match is usable",
+    detail:
+      "An 8 KB nginx request-line limit was rejecting large filter payloads at the edge, invisible from localhost. URL-passed id lists became content-addressed 58-byte cache handles with infinite scroll.",
+  },
+  {
+    tag: "Multi-tenancy",
+    before: "Every new endpoint could forget to scope its rows",
+    after: "Isolation is the default, enforced by the build",
+    detail:
+      "One central scope primitive applied across 40+ query sites, backed by static guard tests that fail the build when an endpoint skips scoping or caches a tenant's payload under a shared key.",
+  },
+  {
+    tag: "Security",
+    before: "Around 40 findings from an external security audit",
+    after: "Closed, with least privilege throughout",
+    detail:
+      "Split database roles, every secret in SSM SecureString with KMS, verify-full TLS to the database, SSM-only access with no SSH or public ports, append-only audit triggers and fail-closed upload scanning.",
+  },
+  {
+    tag: "Delivery",
+    before: "Releases depended on manual steps",
+    after: "One zero-touch pipeline with automatic rollback",
+    detail:
+      "20+ required CI checks on native arm64 builders, migrations applied before the image swap, rollback when a container fails its healthcheck, Prometheus/Grafana/Loki monitoring and nightly encrypted backups.",
+  },
+];
+
+export const automations = [
+  {
+    code: "A/01",
+    title: "LiveShorts",
+    summary: "A YouTube Shorts pipeline that prepares and uploads a video every day with no manual publishing.",
+    detail: "Built for unattended daily operation: content preparation, metadata, scheduling and publishing run as one repeatable workflow, with channel credentials kept out of the code.",
+    steps: ["Prepare the daily short", "Generate title and metadata", "Authorise the channel", "Upload and schedule"],
+    link: { label: "Project page", href: "https://github.com/Walid-IbneHasan/liveshorts" },
+  },
+  {
+    code: "A/02",
+    title: "HubSpot intent signal",
+    summary: "Alerts sales the first time a contact genuinely re-opens the same marketing email, and only once.",
+    detail: "Filters bot and privacy-proxy opens, tracks a threshold per contact and per email, and sends one deduplicated alert when the interest is real.",
+    steps: ["Receive the open event", "Reject bot and privacy-proxy opens", "Count real repeat opens", "Notify once per contact and email"],
+    link: { label: "Repository", href: "https://github.com/Walid-IbneHasan/Hubspot-Email-Reopen-Notifier" },
+  },
+  {
+    code: "A/03",
+    title: "VALD performance workflow",
+    summary: "Captures athlete test data team by team, analyses it and writes an individual training document for each athlete.",
+    detail: "Drives browser capture across teams and athletes, skips duplicate images, produces structured AI analysis and compiles an individual training document.",
+    steps: ["Select teams", "Capture every test chart", "Remove duplicate images", "Analyse and build the report"],
+    link: { label: "Repository", href: "https://github.com/Walid-IbneHasan/VALD-Data-Scrapping-And-Workflow-Automation" },
+  },
+];
+
+export const platforms = [
+  { name: "Samara Farhin Sneha", kind: "Architecture portfolio", href: "https://www.samarafarhinsneha.com/", image: "/m/sites/samara.webp" },
+  { name: "Bengal Port", kind: "International services", href: "https://www.bengalport.com/", image: "/m/sites/bengalport.webp" },
+  { name: "Saima's Vintage", kind: "Commerce", href: "https://saimasvintage.com/", image: "/m/sites/saima.webp" },
+  { name: "Khorki Darbar Sharif", kind: "Heritage", href: "https://www.khorkidarbarsharif.com/", image: "/m/sites/khorki.webp" },
+  { name: "Sandhani", kind: "Social impact", href: "https://sandhanishsmcu.com/", image: "/m/sites/sandhani.webp" },
+];
