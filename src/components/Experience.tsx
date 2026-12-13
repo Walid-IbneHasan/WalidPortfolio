@@ -77,6 +77,7 @@ export function Experience() {
   const [ieltsMedia, setIeltsMedia] = useState(0);
   const [siteMedia, setSiteMedia] = useState(0);
   const frame = useRef<number | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const deltaflow = projects.find((item) => item.slug === "deltaflow")!;
   const remote = projects.find((item) => item.slug === "remote-integrity")!;
@@ -133,6 +134,21 @@ export function Experience() {
       if (frame.current !== null) cancelAnimationFrame(frame.current);
     };
   }, [updateScroll]);
+
+  useEffect(() => {
+    // canplay can fire before hydration attaches React's handler, so also check readyState here.
+    const video = videoRef.current;
+    if (!video) return;
+    const markReady = () => setVideoReady(true);
+    const readyFrame = video.readyState >= 3 ? window.requestAnimationFrame(markReady) : null;
+    video.addEventListener("canplay", markReady);
+    video.addEventListener("playing", markReady);
+    return () => {
+      if (readyFrame !== null) window.cancelAnimationFrame(readyFrame);
+      video.removeEventListener("canplay", markReady);
+      video.removeEventListener("playing", markReady);
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -210,11 +226,11 @@ export function Experience() {
               <img src="/m/portrait/hero.webp" alt="Walid Ibne Hasan in the Data Spine" />
             </picture>
             <video
+              ref={videoRef}
               autoPlay
               muted
               playsInline
-                            onCanPlay={() => setVideoReady(true)}
-              className={videoReady ? "ready" : ""}
+                            className={videoReady ? "ready" : ""}
             >
               <source media="(max-width: 760px)" src="/m/portrait/hero-mobile.mp4" type="video/mp4" />
               <source media="(min-width: 2000px)" src="/m/portrait/hero-2k.mp4" type="video/mp4" />
