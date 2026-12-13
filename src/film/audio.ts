@@ -1,14 +1,12 @@
 /**
- * Synthesised ambience: a low hall drone, air that rises with travel speed,
- * soft footsteps while walking and a chime on arrival. No audio files.
+ * Synthesised ambience: a low hall drone, air that rises with travel speed
+ * and a chime on arrival. No audio files.
  */
 export class FilmAudio {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private airGain: GainNode | null = null;
   private airFilter: BiquadFilterNode | null = null;
-  private noise: AudioBuffer | null = null;
-  private lastStep = -1;
 
   get running() {
     return this.context?.state === "running";
@@ -63,12 +61,11 @@ export class FilmAudio {
     lfo.connect(lfoGain).connect(droneFilter.frequency);
     lfo.start();
 
-    // Shared noise buffer for air and footsteps.
+    // Noise for the moving-air layer.
     const length = context.sampleRate * 2;
     const buffer = context.createBuffer(1, length, context.sampleRate);
     const data = buffer.getChannelData(0);
     for (let index = 0; index < length; index += 1) data[index] = Math.random() * 2 - 1;
-    this.noise = buffer;
 
     const air = context.createBufferSource();
     air.buffer = buffer;
@@ -85,31 +82,12 @@ export class FilmAudio {
     this.airGain = airGain;
   }
 
-  /** Call every frame with the normalised speed (0..1) and the playhead. */
-  update(speed: number, playhead: number, walking: boolean) {
+  /** Call every frame with the normalised travel speed (0..1). */
+  update(speed: number) {
     if (!this.context || !this.running || !this.airGain || !this.airFilter) return;
     const now = this.context.currentTime;
-    this.airGain.gain.setTargetAtTime(Math.min(0.22, speed * 0.3), now, 0.12);
+    this.airGain.gain.setTargetAtTime(Math.min(0.24, speed * 0.34), now, 0.12);
     this.airFilter.frequency.setTargetAtTime(420 + speed * 1500, now, 0.15);
-    const step = Math.floor(playhead / 11);
-    if (walking && speed > 0.03 && step !== this.lastStep) this.footstep(speed);
-    this.lastStep = step;
-  }
-
-  private footstep(speed: number) {
-    if (!this.context || !this.master || !this.noise) return;
-    const now = this.context.currentTime;
-    const source = this.context.createBufferSource();
-    source.buffer = this.noise;
-    const filter = this.context.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 260;
-    const gain = this.context.createGain();
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.16 + speed * 0.1, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-    source.connect(filter).connect(gain).connect(this.master);
-    source.start(now, Math.random() * 1.5, 0.2);
   }
 
   chime(accent = false) {

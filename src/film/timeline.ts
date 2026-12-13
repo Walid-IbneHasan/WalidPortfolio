@@ -93,6 +93,17 @@ export function stopAlpha(timeline: Timeline, stop: number, units: number) {
   return enter * leave;
 }
 
+/**
+ * The two halves of a stop's visibility: `enter` rises 0..1 as the camera arrives,
+ * `leave` rises 0..1 as it moves on (through the panel).
+ */
+export function stopPhase(timeline: Timeline, stop: number, units: number) {
+  const hold = timeline.holds[stop];
+  const enter = stop === 0 ? 1 : smoothstep(hold.u0 - FADE_IN, hold.u0, units);
+  const leave = stop === STOPS.length - 1 ? 0 : smoothstep(hold.u1, hold.u1 + FADE_OUT, units);
+  return { enter, leave };
+}
+
 /** Scroll position (in units) where a stop's panel is fully open. */
 export function stopAnchor(timeline: Timeline, stop: number) {
   const hold = timeline.holds[stop];

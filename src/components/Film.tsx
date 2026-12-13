@@ -6,7 +6,7 @@ import manifestJson from "@/film/manifest.json";
 import { FilmAudio } from "@/film/audio";
 import { FrameStore, fetchBytes, parseImagePack, type FrameSource } from "@/film/packs";
 import { createRenderer } from "@/film/renderer";
-import { STOPS, buildTimeline, locate, nearestStop, smoothstep, stopAlpha, stopAnchor, type Timeline } from "@/film/timeline";
+import { STOPS, buildTimeline, locate, nearestStop, smoothstep, stopAnchor, stopPhase, type Timeline } from "@/film/timeline";
 import { VideoStore, parseVideoPack } from "@/film/video";
 import { profile } from "@/content/site";
 import {
@@ -34,7 +34,7 @@ const imageTimeline = buildTimeline(manifest.clips.map((clip) => clip.frames), c
 const videoTimeline = buildTimeline(manifest.clips.map((clip) => clip.vframes), clipUnits);
 const timeline = imageTimeline;
 const LAST = STOPS.length - 1;
-/** Profile captions shown while he walks from the entry to the first station (clip 1 progress). */
+/** Profile captions shown while the camera travels from the entry to the first stop (clip 1 progress). */
 const CAPTIONS = [
   { from: 0.13, to: 0.36 },
   { from: 0.42, to: 0.82 },
@@ -502,12 +502,16 @@ export function Film() {
 
       /* stops */
       for (let index = 0; index < STOPS.length; index += 1) {
-        const alpha = stopAlpha(timeline, index, shown);
+        const { enter, leave } = stopPhase(timeline, index, shown);
+        const alpha = enter * (1 - leave);
         if (Math.abs(alpha - alphas[index]) < 0.003 && !(alpha === 0 && alphas[index] !== 0) && !(alpha === 1 && alphas[index] !== 1)) continue;
         alphas[index] = alpha;
         const element = stopRefs.current[index];
         if (!element) continue;
         element.style.setProperty("--a", alpha.toFixed(3));
+        // The panel grows as the camera approaches and keeps growing as it passes through.
+        element.style.setProperty("--e", enter.toFixed(3));
+        element.style.setProperty("--s", (0.9 + 0.1 * enter + 0.2 * leave).toFixed(4));
         element.style.visibility = alpha < 0.005 ? "hidden" : "visible";
         const on = alpha > 0.6;
         if ((element.dataset.on === "true") !== on) element.dataset.on = String(on);
@@ -552,7 +556,7 @@ export function Film() {
         if (arrived > 0) audioRef.current?.chime(STOPS[arrived].id === "codenerve");
         lastArrived = arrived;
       }
-      audioRef.current?.update(Math.abs(velocity), (frame * 12) / fps, walking);
+      audioRef.current?.update(Math.abs(velocity));
     };
     raf = window.requestAnimationFrame(tick);
 
@@ -663,12 +667,12 @@ export function Film() {
               <p className="f-role"><span>Backend &amp; Data Platform Engineer</span><i aria-hidden="true" /><b>Founder &amp; CEO, CodeNerve</b></p>
               <p className="f-hero-lines"><span>Data Platform Engineer at Remote Integrity</span><span>Python · FastAPI · PostgreSQL · AWS</span></p>
               <button type="button" className="f-enter" onClick={() => goTo(1)}>
-                <span className="f-enter-ring" aria-hidden="true" />Walk in<span aria-hidden="true"> →</span>
+                <span className="f-enter-ring" aria-hidden="true" />Enter<span aria-hidden="true"> →</span>
               </button>
             </div>
           </section>
 
-          {/* profile captions during the first walk */}
+          {/* profile captions during the first stretch */}
           <section className="f-captions" aria-label="Profile">
             <div className="f-caption left">
               <p className="f-eyebrow"><span>Profile</span> What I do</p>
@@ -705,8 +709,8 @@ export function Film() {
           <div className="f-hud" aria-hidden="true">
             <div className="f-hint">
               <span className="f-mouse"><i /></span>
-              <span className="f-hint-d">Scroll to walk · arrow keys jump between sectors</span>
-              <span className="f-hint-m">Swipe up to walk</span>
+              <span className="f-hint-d">Scroll to move · arrow keys jump between sectors</span>
+              <span className="f-hint-m">Swipe up to move</span>
             </div>
             <div className="f-buffer" ref={(element) => { bufferRef.current = element; }} />
             <div className="f-meter"><span>Distance</span><b ref={(element) => { meterRef.current = element; }}>000 m</b></div>

@@ -28,7 +28,7 @@ function Out({ href, children }: { href: string; children: ReactNode }) {
 
 /** The holographic panel every station opens. */
 export function Panel({
-  index, kicker, title, accent = "aqua", caseHref, onPrev, onNext, nextLabel = "Walk on", children,
+  index, kicker, title, accent = "aqua", caseHref, onPrev, onNext, nextLabel = "Continue", children,
 }: Nav & {
   index: number; kicker: string; title: ReactNode; accent?: "aqua" | "amber"; caseHref?: string; nextLabel?: string; children: ReactNode;
 }) {
@@ -200,7 +200,10 @@ export function PlatformsStation(nav: Nav) {
 
 export function ContactStation({ onPrev, onRestart }: { onPrev: () => void; onRestart: () => void }) {
   return (
-    <Panel index={9} kicker="Contact · Build the next system" title="Let’s make the difficult part hold up." onPrev={onPrev} onNext={onRestart} nextLabel="Walk again">
+    <Panel index={9} kicker="Contact · Build the next system" title="Let’s make the difficult part hold up." onPrev={onPrev} onNext={onRestart} nextLabel="Back to start">
+      <figure className="f-portrait">
+        <img src="/m/portrait/walid.webp" alt="Walid Ibne Hasan" width={560} height={840} loading="lazy" />
+      </figure>
       <p className="f-lead">Backend platforms, data systems, automation and cloud delivery for teams across the US, Canada and Europe.</p>
       <a className="f-email" href={`mailto:${profile.email}`}>{profile.email}<span aria-hidden="true"> ↗</span></a>
       <div className="f-links">
