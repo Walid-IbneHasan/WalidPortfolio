@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { projects } from "@/content/site";
+import { profile, projects } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Selected Work",
@@ -30,7 +30,7 @@ export default function WorkIndex() {
         ))}
       </section>
       <footer className="index-footer">
-        <span>Walid Ibne Hasan</span><a href="mailto:walid.ibne.hasan10@gmail.com">walid.ibne.hasan10@gmail.com</a>
+        <span>Walid Ibne Hasan</span><a href={`mailto:${profile.email}`}>{profile.email}</a>
       </footer>
     </main>
   );

@@ -31,7 +31,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
     <main className={`case-page ${project.accent}`}>
       <header className="index-header case-header">
         <Link href="/" className="wordmark"><span>W/</span> WALID HASAN</Link>
-        <Link href="/work/" className="back-link">Project index ←</Link>
+        <Link href={`/#${project.stop}`} className="back-link">Back to the experience ←</Link>
       </header>
 
       <section className="case-hero">
@@ -86,7 +86,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         <div><p>Continue exploring</p><h2>Open the system.</h2></div>
         <div>
           {project.links.map((link) => <a href={link.href} target="_blank" rel="noreferrer" key={link.label}>{link.label} ↗</a>)}
-          <Link href="/">Immersive experience →</Link>
+          <Link href={`/#${project.stop}`}>Back to the experience →</Link>
+          <Link href="/work/">Project index →</Link>
         </div>
       </section>
     </main>

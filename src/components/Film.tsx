@@ -91,6 +91,8 @@ export function Film() {
   const shownRef = useRef(0);
   const autoRef = useRef(0);
   const modeRef = useRef<Mode>("boot");
+  /** Stop the address asked for on load: null until the film has read it, -1 once the playhead is there. */
+  const pendingStopRef = useRef<number | null>(null);
 
   /* ---------- the stops and captions are static markup: collect them once ---------- */
   useEffect(() => {
@@ -399,18 +401,44 @@ export function Film() {
         goTo(LAST);
       }
     };
-    const onUserScroll = () => cancelAuto();
+    const onUserScroll = () => {
+      cancelAuto();
+      holdPositionUntil = 0;
+    };
     window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onPointer, { passive: true });
     window.addEventListener("keydown", onKey);
     window.addEventListener("wheel", onUserScroll, { passive: true });
     window.addEventListener("touchstart", onUserScroll, { passive: true });
 
+    // Opened at a stop: the address names it (a shared link, a reload, or Back from a case study).
+    // Go straight there. The browser's own scroll restore cannot do it: it runs before the film
+    // layout exists and clamps to the much shorter flat page, which lands on the wrong stop.
     const hash = window.location.hash.replace("#", "");
     const hashStop = STOPS.findIndex((stop) => stop.id === hash);
-    if (hashStop > 0) {
-      window.scrollTo({ top: (stopAnchor(timeline, hashStop) / timeline.totalUnits) * max, behavior: "instant" });
+    let arrivingAt = hashStop > 0 ? hashStop : -1;
+    const arrivalTop = arrivingAt > 0 ? (stopAnchor(timeline, arrivingAt) / timeline.totalUnits) * max : 0;
+    let holdPositionUntil = 0;
+    let arrivalTimer = 0;
+    if (arrivingAt > 0) {
+      window.scrollTo({ top: arrivalTop, behavior: "instant" });
+      // The stop shows over its own still until the footage for it is decoded.
+      root.dataset.arriving = "true";
+      holdPositionUntil = performance.now() + 900;
     }
+    pendingStopRef.current = arrivingAt;
+    const endArrival = (ready: boolean) => {
+      arrivingAt = -1;
+      if (!ready) {
+        delete root.dataset.arriving;
+        return;
+      }
+      // The frame is drawn underneath. Let the canvas finish fading in, then fade the still away.
+      arrivalTimer = window.setTimeout(() => {
+        root.dataset.arriving = "done";
+        arrivalTimer = window.setTimeout(() => delete root.dataset.arriving, 700);
+      }, 750);
+    };
 
     let raf = 0;
     let last = performance.now();
@@ -438,12 +466,25 @@ export function Film() {
       const dt = Math.min(0.1, (now - last) / 1000) || 0.016;
       last = now;
 
+      if (holdPositionUntil) {
+        // A late scroll restore by the browser must not pull the page off the stop it was opened at.
+        if (now > holdPositionUntil) holdPositionUntil = 0;
+        else if (!autoRef.current && Math.abs(window.scrollY - arrivalTop) > 2) window.scrollTo({ top: arrivalTop, behavior: "instant" });
+      }
       let units = clamp(window.scrollY / max, 0, 1) * timeline.totalUnits;
       const allLoaded = loadedClips >= manifest.clips.length;
       const limit = timeline.holds[Math.min(loadedClips, LAST)].u1 - 0.0005;
       const buffering = !allLoaded && units > limit;
-      if (buffering) units = limit;
-      if (shown < 0) shown = units;
+      if (arrivingAt > 0) {
+        // The visitor left the stop before its footage arrived: back to the normal rules.
+        const hold = timeline.holds[arrivingAt];
+        if (units < hold.u0 - 0.03 || units > hold.u1 + 0.03) endArrival(false);
+      }
+      // Opened at a stop: stay on it while the clips before it download, rather than starting
+      // at the entry and travelling the whole hall to get here.
+      const arriving = arrivingAt > 0;
+      if (buffering && !arriving) units = limit;
+      if (shown < 0 || arriving) shown = units;
       // When a clip finishes downloading with the visitor already ahead, walk there quickly rather than teleport.
       if (wasBuffering && !buffering && Math.abs(units - shown) > 0.3) catchingUp = true;
       wasBuffering = buffering;
@@ -459,7 +500,7 @@ export function Film() {
 
       const located = locate(frames, shown);
       const frame = clamp(located.frame, 0, frames.totalFrames - 1);
-      const frameSpeed = (frame - previousFrame) / dt;
+      const frameSpeed = firstTick ? 0 : (frame - previousFrame) / dt;
       previousFrame = frame;
       velocity += (clamp(frameSpeed / (fps * 2.17), -1, 1) - velocity) * 0.18;
       if (Math.abs(velocity) < 0.002) velocity = 0;
@@ -499,6 +540,8 @@ export function Film() {
           }
         }
       }
+
+      if (arriving && !buffering && a && Math.abs(a.index - base) <= 1) endArrival(true);
 
       /* stops */
       for (let index = 0; index < STOPS.length; index += 1) {
@@ -564,6 +607,8 @@ export function Film() {
       disposed = true;
       abort.abort();
       window.cancelAnimationFrame(raf);
+      window.clearTimeout(arrivalTimer);
+      delete root.dataset.arriving;
       cancelAuto();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointer);
@@ -578,6 +623,27 @@ export function Film() {
       html.classList.remove("film-on");
     };
   }, [mode, portrait, goTo, stepBy, cancelAuto]);
+
+  /* ---------- the address follows the stop, so a reload or Back from a case study returns to it ---------- */
+  useEffect(() => {
+    if (mode === "boot") return;
+    if (mode === "film") {
+      const pending = pendingStopRef.current;
+      if (pending === null) return;
+      if (pending > 0) {
+        // Still on the way to the stop the address asked for: do not overwrite it.
+        if (active !== pending) return;
+        pendingStopRef.current = -1;
+      }
+    }
+    const timer = window.setTimeout(() => {
+      const hash = active > 0 ? `#${STOPS[active].id}` : "";
+      if (window.location.hash === hash) return;
+      // replaceState, not a new history entry: Back still leaves the film in one step.
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${hash}`);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [active, mode]);
 
   useEffect(() => () => audioRef.current?.dispose(), []);
 
@@ -698,7 +764,7 @@ export function Film() {
           <section id="remote-integrity" className="f-stop" style={stillStyle(1)}><RemoteStation {...nav(1)} /></section>
           <section id="deltaflow" className="f-stop" style={stillStyle(2)}><DeltaStation {...nav(2)} /></section>
           <section id="codenerve" className="f-stop" style={stillStyle(3)}><CodeNerveStation {...nav(3)} /></section>
-          <section id="automation" className="f-stop" style={stillStyle(4)}><AutomationStation {...nav(4)} /></section>
+          <section id="automation" className="f-stop" style={stillStyle(4)}><AutomationStation {...nav(4)} onZoom={setZoom} /></section>
           <section id="ielts" className="f-stop" style={stillStyle(5)}><IeltsStation {...nav(5)} onZoom={setZoom} /></section>
           <section id="intelligence" className="f-stop" style={stillStyle(6)}><IntelligenceStation {...nav(6)} onZoom={setZoom} /></section>
           <section id="platforms" className="f-stop" style={stillStyle(7)}><PlatformsStation {...nav(7)} /></section>

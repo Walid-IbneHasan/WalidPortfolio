@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { DeltaflowDemo } from "./DeltaflowDemo";
-import { automations, employment, platforms, profile, projects, remoteLog, technicalGroups } from "@/content/site";
+import { automations, employment, languages, platforms, profile, projects, remoteLog, technicalGroups } from "@/content/site";
 
 export type Zoom = { src: string; alt: string } | null;
 type Nav = { onPrev: () => void; onNext: () => void };
@@ -109,7 +109,7 @@ export function CodeNerveStation(nav: Nav) {
   );
 }
 
-export function AutomationStation(nav: Nav) {
+export function AutomationStation({ onZoom, ...nav }: Common) {
   const [tab, setTab] = useState(0);
   const [step, setStep] = useState(0);
   const current = automations[tab];
@@ -126,14 +126,25 @@ export function AutomationStation(nav: Nav) {
           </button>
         ))}
       </div>
-      <p className="f-lead">{current.summary}</p>
-      <ol className="f-pipeline">
-        {current.steps.map((label, index) => (
-          <li className={index === step ? "live" : index < step ? "done" : ""} key={label}>
-            <b>{String(index + 1).padStart(2, "0")}</b><span>{label}</span>
-          </li>
-        ))}
-      </ol>
+      <div className="f-auto">
+        <div>
+          <p className="f-lead">{current.summary}</p>
+          <ol className="f-pipeline">
+            {current.steps.map((label, index) => (
+              <li className={index === step ? "live" : index < step ? "done" : ""} key={label}>
+                <b>{String(index + 1).padStart(2, "0")}</b><span>{label}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <figure>
+          <button type="button" className="f-screen" onClick={() => onZoom({ src: current.shot, alt: current.alt })} aria-label="Enlarge screenshot">
+            <img src={current.shot} alt={current.alt} loading="lazy" />
+            <span>Enlarge ⤢</span>
+          </button>
+          <figcaption>{current.caption}</figcaption>
+        </figure>
+      </div>
       <p className="f-detail">{current.detail}</p>
       <div className="f-links"><Out href={current.link.href}>{current.link.label}</Out></div>
     </Panel>
@@ -220,6 +231,9 @@ export function ContactStation({ onPrev, onRestart }: { onPrev: () => void; onRe
       <div className="f-ledger">
         {technicalGroups.map((group) => (
           <div key={group.label}><span>{group.label}</span><p>{group.items}</p></div>
+        ))}
+        {languages.map((group) => (
+          <div className="wide" key={group.label}><span>{group.label}</span><p>{group.items}</p></div>
         ))}
       </div>
     </Panel>

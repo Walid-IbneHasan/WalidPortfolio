@@ -3,6 +3,8 @@ export type LinkItem = { label: string; href: string };
 
 export type Project = {
   slug: string;
+  /** id of the film stop that presents this project; case-study pages link back to it */
+  stop: string;
   index: string;
   category: string;
   title: string;
@@ -24,7 +26,7 @@ export const profile = {
   name: "Walid Ibne Hasan",
   title: "Backend & Data Platform Engineer",
   location: "Bangladesh · working US & EU hours",
-  email: "walid.ibne.hasan10@gmail.com",
+  email: "walid.ibne.hasan@gmail.com",
   github: "https://github.com/Walid-IbneHasan",
   linkedin: "https://www.linkedin.com/in/walid-ibne-hasan",
   headline: "I build the layer between raw data and decisions.",
@@ -71,6 +73,7 @@ export const employment = [
 export const projects: Project[] = [
   {
     slug: "deltaflow",
+    stop: "deltaflow",
     index: "01",
     category: "Flagship · Database systems",
     title: "Deltaflow",
@@ -100,6 +103,7 @@ export const projects: Project[] = [
   },
   {
     slug: "remote-integrity",
+    stop: "remote-integrity",
     index: "02",
     category: "Production · Environmental data",
     title: "Remote Integrity",
@@ -126,6 +130,7 @@ export const projects: Project[] = [
   },
   {
     slug: "codenerve",
+    stop: "codenerve",
     index: "03",
     category: "Company · Founder & CEO",
     title: "CodeNerve",
@@ -150,6 +155,7 @@ export const projects: Project[] = [
   },
   {
     slug: "ielts-desktop",
+    stop: "ielts",
     index: "04",
     category: "Desktop product · Offline first",
     title: "IELTS Desktop System",
@@ -178,6 +184,7 @@ export const projects: Project[] = [
   },
   {
     slug: "liveshorts",
+    stop: "automation",
     index: "05",
     category: "Automation · Creator operations",
     title: "LiveShorts",
@@ -192,10 +199,12 @@ export const projects: Project[] = [
     period: "2026",
     stack: ["YouTube Data API", "OAuth", "Media automation", "Scheduling"],
     links: [{ label: "Project policies", href: "https://github.com/Walid-IbneHasan/liveshorts" }],
+    image: "/m/automation/liveshorts.webp",
     accent: "amber",
   },
   {
     slug: "workflow-automation",
+    stop: "automation",
     index: "06",
     category: "Automation · Data workflows",
     title: "Workflow Automation Systems",
@@ -218,6 +227,7 @@ export const projects: Project[] = [
   },
   {
     slug: "data-intelligence",
+    stop: "intelligence",
     index: "07",
     category: "Analytics · Decision surfaces",
     title: "Data Intelligence",
@@ -243,6 +253,7 @@ export const projects: Project[] = [
   },
   {
     slug: "shipped-platforms",
+    stop: "platforms",
     index: "08",
     category: "Selected work · Full-stack delivery",
     title: "Shipped Platforms",
@@ -284,6 +295,14 @@ export const technicalGroups = [
   { label: "Frontend", items: "React · Next.js · Redux Toolkit · Tailwind · GSAP · Three.js" },
 ];
 
+/** Spoken languages shown in the contact panel. Source: CV. */
+export const languages = [
+  {
+    label: "English",
+    items: "IELTS Academic, overall band 7.5 (CEFR C1) · Listening 7.0 · Reading 7.5 · Writing 7.5 · Speaking 7.0 · September 2026",
+  },
+];
+
 /** Remote Integrity: problems found in production and what changed. Source: CV. */
 export const remoteLog = [
   {
@@ -323,14 +342,22 @@ export const remoteLog = [
   },
 ];
 
+/**
+ * `shot` is Walid's own capture for each system; `caption` says what the picture shows.
+ * LiveShorts wording follows its dashboard: it records authorised streams, cuts the best moments
+ * into Shorts and posts them to YouTube, in four stages (capture, analysis, production, upload).
+ */
 export const automations = [
   {
     code: "A/01",
     title: "LiveShorts",
-    summary: "A YouTube Shorts pipeline that prepares and uploads a video every day with no manual publishing.",
-    detail: "Built for unattended daily operation: content preparation, metadata, scheduling and publishing run as one repeatable workflow, with channel credentials kept out of the code.",
-    steps: ["Prepare the daily short", "Generate title and metadata", "Authorise the channel", "Upload and schedule"],
+    summary: "Records authorised streams, cuts the best moments into Shorts and posts them to YouTube on a schedule, with no manual publishing.",
+    detail: "Built for unattended operation: capture, analysis, production and upload run as one pipeline with a publishing schedule, and channel credentials are kept out of the code.",
+    steps: ["Capture authorised streams", "Find the best moments", "Produce the Short", "Upload on schedule"],
     link: { label: "Project page", href: "https://github.com/Walid-IbneHasan/liveshorts" },
+    shot: "/m/automation/liveshorts.webp",
+    alt: "LiveShorts Studio channel dashboard",
+    caption: "LiveShorts Studio · channel dashboard",
   },
   {
     code: "A/02",
@@ -339,6 +366,9 @@ export const automations = [
     detail: "Filters bot and privacy-proxy opens, tracks a threshold per contact and per email, and sends one deduplicated alert when the interest is real.",
     steps: ["Receive the open event", "Reject bot and privacy-proxy opens", "Count real repeat opens", "Notify once per contact and email"],
     link: { label: "Repository", href: "https://github.com/Walid-IbneHasan/Hubspot-Email-Reopen-Notifier" },
+    shot: "/m/automation/hubspot.webp",
+    alt: "HubSpot Marketing Email analytics",
+    caption: "HubSpot · Marketing Email analytics, where the open events come from",
   },
   {
     code: "A/03",
@@ -347,6 +377,9 @@ export const automations = [
     detail: "Drives browser capture across teams and athletes, skips duplicate images, produces structured AI analysis and compiles an individual training document.",
     steps: ["Select teams", "Capture every test chart", "Remove duplicate images", "Analyse and build the report"],
     link: { label: "Repository", href: "https://github.com/Walid-IbneHasan/VALD-Data-Scrapping-And-Workflow-Automation" },
+    shot: "/m/automation/vald.webp",
+    alt: "VALD Performance website",
+    caption: "VALD Performance · the testing platform this workflow reads from",
   },
 ];
 

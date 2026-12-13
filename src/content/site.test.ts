@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as content from "./site";
 import { profile, projects } from "./site";
+import { STOPS } from "../film/timeline";
 
 describe("public portfolio content", () => {
   it("uses the approved public identity and leadership title", () => {
@@ -21,5 +22,10 @@ describe("public portfolio content", () => {
     expect(slugs).toContain("remote-integrity");
     expect(slugs).toContain("codenerve");
     expect(slugs).toContain("ielts-desktop");
+  });
+
+  it("links every case study back to a real stop in the film", () => {
+    const ids = STOPS.map((stop) => stop.id);
+    for (const project of projects) expect(ids, project.slug).toContain(project.stop);
   });
 });
