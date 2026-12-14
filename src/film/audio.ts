@@ -1,12 +1,28 @@
 /**
- * Synthesised ambience: a low hall drone, air that rises with travel speed
- * and a chime on arrival. No audio files.
+ * Synthesised ambience: a low hall drone, a soft chord that swells while the camera
+ * travels and fades when it rests, and a chime on arrival. No audio files.
  */
+
+/**
+ * Travel pad voices: [frequency Hz, level, beat Hz]. An open C chord with an added ninth, which
+ * sits over the A drone and under both arrival chimes (C and G). Each voice is two sines a
+ * fraction of a hertz apart, so the chord shimmers slowly instead of sounding like a held tone.
+ */
+const PAD_VOICES = [
+  [130.81, 0.5, 0.31],
+  [196.0, 0.42, 0.47],
+  [261.63, 0.3, 0.6],
+  [329.63, 0.26, 0.38],
+  [392.0, 0.16, 0.71],
+  [587.33, 0.07, 0.53],
+] as const;
+const PAD_LEVEL = 0.1;
 export class FilmAudio {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
-  private airGain: GainNode | null = null;
-  private airFilter: BiquadFilterNode | null = null;
+  private padGain: GainNode | null = null;
+  private padFilter: BiquadFilterNode | null = null;
+  private padLevel = 0;
 
   get running() {
     return this.context?.state === "running";
@@ -61,33 +77,39 @@ export class FilmAudio {
     lfo.connect(lfoGain).connect(droneFilter.frequency);
     lfo.start();
 
-    // Noise for the moving-air layer.
-    const length = context.sampleRate * 2;
-    const buffer = context.createBuffer(1, length, context.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let index = 0; index < length; index += 1) data[index] = Math.random() * 2 - 1;
-
-    const air = context.createBufferSource();
-    air.buffer = buffer;
-    air.loop = true;
-    const airFilter = context.createBiquadFilter();
-    airFilter.type = "bandpass";
-    airFilter.frequency.value = 500;
-    airFilter.Q.value = 0.6;
-    const airGain = context.createGain();
-    airGain.gain.value = 0;
-    air.connect(airFilter).connect(airGain).connect(master);
-    air.start();
-    this.airFilter = airFilter;
-    this.airGain = airGain;
+    // Travel pad. Pitch never follows speed: a rising tone or rushing air reads as an engine.
+    const padFilter = context.createBiquadFilter();
+    padFilter.type = "lowpass";
+    padFilter.frequency.value = 520;
+    padFilter.Q.value = 0.3;
+    const padGain = context.createGain();
+    padGain.gain.value = 0;
+    padFilter.connect(padGain).connect(master);
+    for (const [frequency, level, beat] of PAD_VOICES) {
+      for (const offset of [-beat / 2, beat / 2]) {
+        const oscillator = context.createOscillator();
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency + offset;
+        const gain = context.createGain();
+        gain.gain.value = level;
+        oscillator.connect(gain).connect(padFilter);
+        oscillator.start();
+      }
+    }
+    this.padFilter = padFilter;
+    this.padGain = padGain;
   }
 
   /** Call every frame with the normalised travel speed (0..1). */
   update(speed: number) {
-    if (!this.context || !this.running || !this.airGain || !this.airFilter) return;
+    if (!this.context || !this.running || !this.padGain || !this.padFilter) return;
     const now = this.context.currentTime;
-    this.airGain.gain.setTargetAtTime(Math.min(0.24, speed * 0.34), now, 0.12);
-    this.airFilter.frequency.setTargetAtTime(420 + speed * 1500, now, 0.15);
+    const level = Math.min(1, speed * 1.6);
+    // Swell in gently, fade out more slowly so the chord is still ringing under the arrival chime.
+    const rising = level > this.padLevel;
+    this.padLevel = level;
+    this.padGain.gain.setTargetAtTime(level * PAD_LEVEL, now, rising ? 0.35 : 0.8);
+    this.padFilter.frequency.setTargetAtTime(520 + level * 900, now, 0.5);
   }
 
   chime(accent = false) {
