@@ -47,13 +47,16 @@ const HOLD_SPEED = 2.2;
 const clamp = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
 const pad = (value: number) => String(value).padStart(2, "0");
 
+/**
+ * Every screen gets the 1080p footage: full frame in landscape, the centre crop in portrait.
+ * Only a connection the browser reports as slow or on data-saver gets 720p, so it still opens quickly.
+ */
 function pickTier(): Tier {
   const { innerWidth: width, innerHeight: height } = window;
   if (width / height < 0.8) return "m";
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   const slow = Boolean(connection?.saveData) || /2g|3g/.test(connection?.effectiveType ?? "");
-  const physical = width * Math.min(window.devicePixelRatio || 1, 2);
-  return !slow && physical >= 1700 ? "hd" : "sd";
+  return slow ? "sd" : "hd";
 }
 
 /** object-position (%) that centres `focus` when a still of `imageAspect` covers a box of `boxAspect`. */
